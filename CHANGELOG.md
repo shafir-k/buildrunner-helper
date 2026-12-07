@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Added **Abort** menu action to stop build_runner, close its terminal, and clear leftover build_runner processes
+- Merged **About** into **Help** (version, developer, compatibility) and removed the separate About menu item
+
 ## 1.0.3
 
 - User-focused README with full feature documentation

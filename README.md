@@ -44,7 +44,7 @@ You run them many times a day after editing models, providers, or routes. This e
 3. **Click** it to open the menu.
 4. Choose what you want to run.
 
-While a command is running, the status bar icon **spins**. For a one-time **build**, it stops when the terminal command finishes. For **watch**, it keeps spinning until you stop it with **Ctrl+C** in the terminal.
+While a command is running, the status bar icon **spins**. For a one-time **build**, it stops when the terminal command finishes. For **watch**, it keeps spinning until you **Abort** from the menu (or press **Ctrl+C** in the terminal).
 
 Hover the status bar item to see status (**Idle** / **Running**) and your **last command**.
 
@@ -77,7 +77,7 @@ Runs **continuous** codegen for the **entire project**. Stays active until you s
 
 You may be asked to confirm before watch starts (setting: **Confirm full watch**).
 
-**To stop:** open the **Build Runner** terminal and press **Ctrl+C**.
+**To stop:** choose **Abort** in the menu (or press **Ctrl+C** in the **Build Runner** terminal).
 
 ---
 
@@ -105,19 +105,24 @@ Same idea as **Build for error files**, but in **watch** mode for those scoped f
 
 - You are fixing errors in one feature and want codegen to update automatically for that scope only
 
-You may be asked to confirm before watch starts. Stop with **Ctrl+C** in the **Build Runner** terminal.
+You may be asked to confirm before watch starts. Stop with **Abort** in the menu (or **Ctrl+C** in the **Build Runner** terminal).
+
+---
+
+### Abort
+
+Stops active `build_runner` work, closes the **Build Runner** terminal, and clears leftover `build_runner` OS processes so they stop using RAM. Does **not** kill unrelated Dart/Flutter tooling (for example the Analysis Server).
+
+**Use when:**
+
+- A build or watch is stuck or still spinning in the status bar
+- You want to free memory after a long watch session
 
 ---
 
 ### Help
 
-Opens a short **in-editor guide** (commands, settings, how to stop watch).
-
----
-
-### About
-
-Shows the extension **version**, **developer**, and compatibility note.
+Opens a short **in-editor guide** with **version**, **developer**, compatibility, commands, and settings.
 
 ---
 
