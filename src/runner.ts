@@ -1,7 +1,11 @@
+import { execFile } from 'child_process';
+import { promisify } from 'util';
 import * as vscode from 'vscode';
 import { buildShellCommand, RunnerMode } from './command';
 import { getExtensionConfig } from './config';
 import { requireFlutterWorkspace } from './workspace';
+
+const execFileAsync = promisify(execFile);
 
 const TERMINAL_NAME = 'Build Runner';
 const BUILD_RUNNER_MARKERS = [
@@ -278,7 +282,7 @@ async function executeRun(command: string, options: RunOptions): Promise<void> {
   notifyRun(options.label, options.mode);
 }
 
-export async function stopBuildRunner(): Promise<void> {
+function collectBuildRunnerTerminals(): Set<vscode.Terminal> {
   const terminals = new Set<vscode.Terminal>();
 
   if (managedTerminal && vscode.window.terminals.includes(managedTerminal)) {
@@ -291,21 +295,103 @@ export async function stopBuildRunner(): Promise<void> {
     }
   }
 
-  if (terminals.size === 0 && !isBuildRunnerRunning()) {
+  return terminals;
+}
+
+/** Best-effort kill of OS processes whose command line mentions build_runner. */
+async function killBuildRunnerOsProcesses(): Promise<number> {
+  try {
+    if (process.platform === 'win32') {
+      const ps = [
+        "$procs = Get-CimInstance Win32_Process | Where-Object {",
+        "  $_.CommandLine -and ($_.CommandLine -match 'build[_-]runner')",
+        "};",
+        "$count = 0;",
+        "foreach ($p in $procs) {",
+        "  try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop; $count++ } catch {}",
+        "};",
+        "Write-Output $count",
+      ].join(' ');
+      const { stdout } = await execFileAsync(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-Command', ps],
+        { windowsHide: true, timeout: 15_000 },
+      );
+      const n = Number.parseInt(String(stdout).trim().split(/\r?\n/).pop() ?? '', 10);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    // macOS / Linux: pkill by command-line pattern (build_runner / build-runner)
+    try {
+      await execFileAsync('pkill', ['-f', 'build[_-]runner'], {
+        timeout: 10_000,
+      });
+      // pkill returns 0 when it signaled at least one process; count is unknown.
+      return 1;
+    } catch (err: unknown) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? (err as { code?: number | string }).code
+          : undefined;
+      // 1 = no processes matched
+      if (code === 1 || code === '1') {
+        return 0;
+      }
+      return 0;
+    }
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Abort build_runner: Ctrl+C, dispose Build Runner terminals, kill leftover
+ * build_runner OS processes (frees RAM), and clear running state.
+ * Does not kill unrelated dart/flutter tooling (e.g. Analysis Server).
+ */
+export async function abortBuildRunner(): Promise<void> {
+  const terminals = collectBuildRunnerTerminals();
+  const hadSession = isBuildRunnerRunning();
+
+  if (terminals.size === 0 && !hadSession) {
+    const killed = await killBuildRunnerOsProcesses();
+    clearRunningSession();
+    managedTerminal = undefined;
     void vscode.window.showInformationMessage(
-      'Build Runner Helper: no Build Runner terminal found.',
+      killed > 0
+        ? `Build Runner Helper: aborted ${killed} leftover build_runner process(es).`
+        : 'Build Runner Helper: nothing to abort.',
     );
     return;
   }
 
   for (const terminal of terminals) {
-    terminal.show();
-    terminal.sendText('\x03', false);
+    try {
+      terminal.sendText('\x03', false);
+    } catch {
+      // Terminal may already be closing.
+    }
   }
 
+  // Brief pause so cooperative Ctrl+C can land before we dispose shells.
+  await new Promise((resolve) => setTimeout(resolve, 150));
+
+  for (const terminal of terminals) {
+    try {
+      terminal.dispose();
+    } catch {
+      // Ignore dispose races.
+    }
+  }
+
+  managedTerminal = undefined;
   clearRunningSession();
 
+  const killed = await killBuildRunnerOsProcesses();
+
   void vscode.window.showInformationMessage(
-    'Build Runner Helper: sent stop signal (Ctrl+C).',
+    killed > 0
+      ? `Build Runner Helper: aborted build_runner (${killed} process(es) cleared).`
+      : 'Build Runner Helper: aborted build_runner.',
   );
 }

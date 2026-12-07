@@ -8,8 +8,8 @@ export type MenuAction =
   | { type: 'fullWatch' }
   | { type: 'buildErrorFiles' }
   | { type: 'watchErrorFiles' }
-  | { type: 'help' }
-  | { type: 'about' };
+  | { type: 'abort' }
+  | { type: 'help' };
 
 interface MenuPickItem extends vscode.QuickPickItem {
   action: MenuAction;
@@ -42,14 +42,14 @@ export async function showBuildRunnerMenu(): Promise<MenuAction | undefined> {
       action: { type: 'watchErrorFiles' },
     },
     {
-      label: 'Help',
-      description: 'Usage and settings',
-      action: { type: 'help' },
+      label: 'Abort',
+      description: 'Stop build_runner and free related processes',
+      action: { type: 'abort' },
     },
     {
-      label: 'About',
-      description: 'Version and compatibility',
-      action: { type: 'about' },
+      label: 'Help',
+      description: 'Usage, version, and settings',
+      action: { type: 'help' },
     },
   ];
 

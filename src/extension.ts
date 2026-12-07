@@ -3,9 +3,10 @@ import {
   runBuildRunnerOnErrorFiles,
   runWatchRunnerOnErrorFiles,
 } from './errorFiles';
-import { showAbout, showHelp } from './help';
+import { showHelp } from './help';
 import { showBuildRunnerMenu } from './menu';
 import {
+  abortBuildRunner,
   describeRunning,
   disposeRunner,
   getLastCommand,
@@ -159,11 +160,11 @@ function registerCommands(context: vscode.ExtensionContext): void {
       case 'watchErrorFiles':
         await afterRunner(() => runWatchRunnerOnErrorFiles());
         break;
-      case 'help':
-        showHelp();
+      case 'abort':
+        await afterRunner(() => abortBuildRunner());
         break;
-      case 'about':
-        showAbout(context);
+      case 'help':
+        showHelp(context);
         break;
     }
   });
@@ -188,6 +189,9 @@ function registerCommands(context: vscode.ExtensionContext): void {
     afterRunner(() => runWatchRunnerOnErrorFiles()),
   );
 
-  register('buildrunnerHelper.help', () => showHelp());
-  register('buildrunnerHelper.about', () => showAbout(context));
+  register('buildrunnerHelper.abort', () =>
+    afterRunner(() => abortBuildRunner()),
+  );
+
+  register('buildrunnerHelper.help', () => showHelp(context));
 }

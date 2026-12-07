@@ -2,7 +2,8 @@
   "name": "buildrunner-helper",
   "displayName": "Build Runner Helper",
   "description": "Run Dart build_runner from the status bar: full build, watch, and scoped builds for files with analyzer errors. Works in VS Code, Cursor, VSCodium, and compatible editors.",
-  "version": "1.0.3",
+  "version": "1.0.4",
+  "icon": "images/icon.png",
   "publisher": "ShafirK",
   "author": {
     "name": "Shafir K"
@@ -72,13 +73,13 @@
         "category": "Build Runner"
       },
       {
-        "command": "buildrunnerHelper.help",
-        "title": "Build Runner Helper: Help",
+        "command": "buildrunnerHelper.abort",
+        "title": "Build Runner Helper: Abort",
         "category": "Build Runner"
       },
       {
-        "command": "buildrunnerHelper.about",
-        "title": "Build Runner Helper: About",
+        "command": "buildrunnerHelper.help",
+        "title": "Build Runner Helper: Help",
         "category": "Build Runner"
       }
     ],
@@ -105,11 +106,11 @@
           "when": "false"
         },
         {
-          "command": "buildrunnerHelper.help",
+          "command": "buildrunnerHelper.abort",
           "when": "false"
         },
         {
-          "command": "buildrunnerHelper.about",
+          "command": "buildrunnerHelper.help",
           "when": "false"
         }
       ]
